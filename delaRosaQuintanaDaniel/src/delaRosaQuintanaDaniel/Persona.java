@@ -1,88 +1,34 @@
 package delaRosaQuintanaDaniel;
 
-import java.util.Random;
-import java.util.concurrent.Semaphore;
+import java.util.*;
 
-public class Persona extends Thread {
-	
-    private final String name;
-    private final Ascensor ascensor;
-    private final Random r;
-    private final int plantaQueEstoy;
-    private final int plantaQueVoy;
+public class Persona implements Runnable {
+	String nombre;
+	int origen;
+	int destino;
 
-    public Persona(String name, Ascensor ascensor) {
-        this.r = new Random();
-        this.name = name;
-        this.plantaQueEstoy = r.nextInt(0, 20);
-        int destino;
-        do {
-            destino = r.nextInt(0, 20);
-        } while (destino == this.plantaQueEstoy);
-        this.plantaQueVoy = destino;
-        this.ascensor = ascensor;
-        
-        Thread.currentThread().setName(name);
-    }
+	Controlador controlador;
 
-    public void subirseAscensor() {
-        try {
-            ascensor.getSemaphore().acquire();
+	public Persona(String nombre, Controlador controlador, int plantas) {
+		this.nombre = nombre;
+		this.controlador = controlador;
 
-            System.out.println("Persona " + name + " se ha subido al ascensor (origen " + plantaQueEstoy + ", destino " + plantaQueVoy + ")");
+		Random r = new Random();
+		origen = r.nextInt(plantas);
+		do {
+			destino = r.nextInt(plantas);
+		} while (destino == origen);
+	}
 
-            ascensor.meterPersona(this,plantaQueVoy);
+	public void run() {
+		try {
+			Thread.sleep(new Random().nextInt(1500) + 500);
 
-            ascensor.solicitarParada(this,plantaQueVoy);
+			System.out.println(nombre + " espera en piso " + origen);
 
-            synchronized (this) {
-                while (ascensor.getCurrentPiso() != plantaQueVoy) {
-                    this.wait();
-                }
-            }
+			controlador.llamarAscensor(this);
 
-            // Al llegar, bajarse
-            bajarseAscensor();
-
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-            System.err.println("Persona " + name + " interrumpida mientras esperaba para subir/esperar ascensor");
-        }
-    }
-
-    public void bajarseAscensor() {
-        ascensor.sacarPersona(this);
-
-        ascensor.getSemaphore().release();
-
-        System.out.println("Persona " + name + " se ha salido del ascensor en la planta " + plantaQueVoy);
-    }
-
-    @Override
-    public void run() {
-        try {
-            Thread.sleep(r.nextInt(200, 800));
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-        }
-        subirseAscensor();
-    }
-
-    public String getNamePersona() {
-        return name;
-    }
-
-    public int getPlantaQueEstoy() {
-        return plantaQueEstoy;
-    }
-
-    public int getPlantaQueVoy() {
-        return plantaQueVoy;
-    }
-
-    public void notificarCambioPlanta() {
-        synchronized (this) {
-            this.notifyAll();
-        }
-    }
+		} catch (InterruptedException e) {
+		}
+	}
 }

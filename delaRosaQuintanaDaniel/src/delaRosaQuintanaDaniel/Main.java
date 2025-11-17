@@ -1,50 +1,39 @@
 package delaRosaQuintanaDaniel;
 
-import java.util.Random;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 public class Main {
-    public static void main(String[] args) throws InterruptedException {
-        int NUM_PERSONAS = 100;
-        int PISOS = 9; 
-        Ascensor asc = new Ascensor();
-        asc.start();
 
-        Thread[] hilosPersonas = new Thread[NUM_PERSONAS];
-        Random rnd = new Random();
+	int plantas = 21;
+	int personasTotal = 100;
+	int ascensoresTotal = 2;
+	int capacidad = 8;
 
-        for (int i = 0; i < NUM_PERSONAS; i++) {
-            int idx = i;
-            hilosPersonas[i] = new Thread(() -> {
-                Persona p = new Persona("Persona-" + (idx + 1),asc);
-                try {
-                    Thread.sleep(rnd.nextInt(1000)); 
-                    int destino;
-                    do {
-                        destino = rnd.nextInt(PISOS);
-                    } while (destino == asc.getCurrentPiso());
+	public static void main(String[] args) {
+		new Main().iniciar();
+	}
 
-                    asc.solicitarParada(p, destino);
+	public void iniciar() {
+		Controlador controlador = new Controlador(plantas, ascensoresTotal, capacidad);
 
-                } catch (InterruptedException e) {
-                    Thread.currentThread().interrupt();
-                }
-            }, "Hilo-Persona-" + (i + 1));
-            hilosPersonas[i].start();
+		ExecutorService poolPersonas = Executors.newCachedThreadPool();
+		for (int i = 1; i <= personasTotal; i++) {
+			Persona p = new Persona("P" + String.format("%03d", i), controlador, plantas);
+			poolPersonas.execute(p);
+		}
 
-            Thread.sleep(10);
-        }
+		// Pausa y reanudarr
+		try {
+			Thread.sleep(8000);
+			controlador.pausar();
 
-        for (Thread t : hilosPersonas) {
-            if (t != null) t.join();
-        }
+			Thread.sleep(5000);
+			controlador.reanudar();
+		} catch (InterruptedException e) {
+		}
+		// ----------------------------------
 
-        while (!asc.getPersonas().isEmpty()) {
-            Thread.sleep(200);
-        }
-
-        asc.detenerAscensor();
-        asc.join();
-
-        System.out.println("Simulación terminada.");
-    }
+		poolPersonas.shutdown();
+	}
 }
